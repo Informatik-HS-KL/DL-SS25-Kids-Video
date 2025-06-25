@@ -7,18 +7,17 @@ __pycache__/
 *.log
 *.out
 
-# Ignore generated media files
+# ... EXCEPT the ones in moviegen/img/
+!moviegen/img/
+!moviegen/img/*.png
+!moviegen/img/*.jpg
+
+# Ignore generated media files ...
 *.json
 *.png
 *.jpg
 *.wav
 *.mp4
-
-# ... EXCEPT the ones in moviegen/img/
-!moviegen/
-!moviegen/img/
-!moviegen/img/*.png
-!moviegen/img/*.jpg
 
 # ignore venv
 venv/
