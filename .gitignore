@@ -12,6 +12,7 @@ __pycache__/
 *.png
 *.jpg
 *.wav
+*.mp4
 
 # ... except the necessary layout and background files:
 !moviegen/img/
