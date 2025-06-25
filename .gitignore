@@ -14,7 +14,8 @@ __pycache__/
 *.wav
 *.mp4
 
-# ... except the necessary layout and background files:
+# ... EXCEPT the ones in moviegen/img/
+!moviegen/
 !moviegen/img/
 !moviegen/img/*.png
 !moviegen/img/*.jpg
