@@ -157,10 +157,11 @@ def create_quiz_intro_outro(background_path, output_path, topic, done=False):
 
         # Thema in der Mitte
         topic_font = get_font(int(height * 0.08))
-        topic_width = draw.textlength(topic, font=topic_font)
-        topic_x = title_box_x1 + (title_box_width - topic_width) // 2
+        topic_quiz_text = topic + " Quiz"
+        topic_quiz_text_width = draw.textlength(topic_quiz_text, font=topic_font)
+        topic_x = title_box_x1 + (title_box_width - topic_quiz_text_width) // 2
         topic_y = title_box_y1 + (title_box_height - int(height * 0.08)) // 2
-        draw.text((topic_x, topic_y), topic+" Quiz", fill=(0, 0, 0), font=topic_font)
+        draw.text((topic_x, topic_y), topic_quiz_text, fill=(0, 0, 0), font=topic_font)
 
         # Untertitel
         subtitle_font = get_font(int(height * 0.04))
@@ -284,7 +285,7 @@ def create_video_image(background_path, flags_path, output_path, german_word, en
         german_text_x = german_box_x1 + int(word_box_width * 0.33)
         german_text_y = word_box_y1 + (word_box_height - int(height * 0.06)) // 2
         draw.text(
-            (german_text_x, german_text_y), german_word, fill=(0, 0, 0), font=word_font
+            (german_text_x, german_text_y), german_word.capitalize(), fill=(0, 0, 0), font=word_font
         )
 
         # Englisches Wort
@@ -402,13 +403,13 @@ def create_quiz_image(
                     word_y = letter_y
                     draw.text((word_x, word_y), options[i].capitalize(), fill=(0, 0, 0), font=option_font)
 
-        # Normales Quizbild
+        # Normal quiz
         quiz_image = background.copy()
         draw_quiz_image(quiz_image)
         quiz_image.save(output_path)
         print(f"Quizbild gespeichert unter: {output_path}")
 
-        # Optional: Bild mit richtiger Antwort grün markieren
+        # Paint right answer green
         if correct_index is not None and output_path_correct is not None:
             correct_image = background.copy()
             draw_quiz_image(correct_image, highlight_index=correct_index)
@@ -569,10 +570,10 @@ def create_layouts(theme):
         used_english_words = set()  # Track correct answers already used
 
         # Shuffle to ensure randomness without repetition
-        available_german_words = [w for w in german_words if word_mappings[w]["english"] not in used_english_words]
+        available_german_words = [w.capitalize() for w in german_words if word_mappings[w]["english"] not in used_english_words]
         random.shuffle(available_german_words)
 
-        for i in range(min(5, len(available_german_words))):
+        for i in range(len(available_german_words)):
             quiz_bg = random.choice(background_images)
 
             quiz_german_word = available_german_words[i]
