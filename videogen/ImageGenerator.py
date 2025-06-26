@@ -21,7 +21,7 @@ def create_image(prompt: str, subject: str, theme: str):
     output_path = os.path.join(".", "videogen", "images", theme)
     os.makedirs(output_path, exist_ok=True)
     
-    save_path = os.path.join(output_path, f"{subject}.png")
+    save_path = os.path.join(output_path, f"{subject.lower()}.png")
     image.save(save_path)
     
     print(f'Image for subject=[{subject}] generated and saved to {save_path}')
