@@ -73,8 +73,12 @@ def create_video(prompt: str, subject: str, theme: str, image):
     output_path = os.path.join(".", "videogen", "videos", theme)
     os.makedirs(output_path, exist_ok=True)
     
-    save_path = os.path.join(output_path, f"{subject}.mp4")
+    save_path = os.path.join(output_path, f"{subject.lower()}.mp4")
     
     print(f'Video for subject=[{subject}] generated and saved to {save_path}')
 
     export_to_video(video, save_path, fps=24)
+
+    # Ensure Python's garbage collector knows it can release the memory
+    del pipe, pipe_upsample, latents, upscaled_latents, video, condition1
+    torch.cuda.empty_cache()
