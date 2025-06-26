@@ -7,7 +7,6 @@ if not hasattr(Image, 'ANTIALIAS'):
 import numpy as np
 from pydub import AudioSegment
 
-
 OUTPUT_DIR = os.path.join(".", "moviegen", "videos")
 LAYOUTS_DIR = os.path.join(".", "moviegen", "layouts")
 AUDIO_DIR = os.path.join(".", "audiogen", "audios")
@@ -18,7 +17,7 @@ IMAGE_DIR = os.path.join(".", "videogen", "images")
 
 # Video/Quiz-Platzhalterpositionen (in % vom Bild)
 # VIDEO_BOX_REL = (0.2275, 0.12, 0.1, 0.1)  # x, y, w, h
-IMAGE_BOX_REL = (0.225, 0.12, 0.555, 0.555)
+IMAGE_BOX_REL = (0.22, 0.11, 0.555, 0.555)
 DURATION_DEFAULT = 3
 DURATION_VIDEO = 3
 
@@ -152,6 +151,7 @@ def make_clip(image_path, theme, max_quiz_number):
         if os.path.exists(video_path):
             clip_de = insert_media_on_image(image_path, video_path, audioclip_de.duration).set_audio(audioclip_de)
             clip_en = insert_media_on_image(image_path, video_path, audioclip_en.duration).set_audio(audioclip_en)
+            # clip_en = clip_en.fx(vfx.time_mirror).set_audio(audioclip_en)
             return concatenate_videoclips([clip_de, clip_en], method="compose")
 
     # Quiz Question
@@ -195,8 +195,8 @@ def make_clip(image_path, theme, max_quiz_number):
 
 def find_max_quiz_number(layouts_dir: os.PathLike, theme: str) -> int | None:
     """
-    Return the highest quiz number from filenames matching the pattern ``quiz_<number>``
-    (optionally followed by an extension) inside ``<layouts_dir>/<theme>``.
+    Return the highest quiz number from filenames matching the pattern 'quiz_<number>'
+    inside '<layouts_dir>/<theme>'.
     """
     path = os.path.join(layouts_dir, theme)
     try:
@@ -206,7 +206,7 @@ def find_max_quiz_number(layouts_dir: os.PathLike, theme: str) -> int | None:
 
     max_number = None
     for fname in names:
-        m = re.fullmatch(r"quiz_(\d+)(?:\.[^.]+)?$", fname)
+        m = re.match(r"quiz_(\d+)", fname)
         if m:
             num = int(m.group(1))
             if max_number is None or num > max_number:
@@ -215,14 +215,26 @@ def find_max_quiz_number(layouts_dir: os.PathLike, theme: str) -> int | None:
     return max_number
 
 def create_movie(theme):
-    image_files = sorted(
-    [f for f in os.listdir(os.path.join(LAYOUTS_DIR, theme)) 
-     if f.endswith(".png") and "correct" not in f],
-    key=lambda x: (
-        int(re.search(r"_(\d{2})_", x).group(1)) if re.search(r"_(\d{2})_", x) else 99,
-        x
-    ), reverse=True
-    )
+    files = [f for f in os.listdir(os.path.join(LAYOUTS_DIR, theme)) 
+             if f.endswith(".png") and "correct" not in f]
+
+    def sort_key(fname):
+        if fname == "welcome.png":
+            return (0, "")
+        elif fname.startswith("video_"):
+            return (1, fname)
+        elif fname.startswith("quiz_"):
+            match = re.search(r"quiz_(\d+)", fname)
+            if match:
+                return (2, -int(match.group(1))) 
+            return (2, 0)  # fallback
+        elif fname == "goodbye.png":
+            return (3, "")
+        else:
+            return (4, fname)  # catch-all for anything unexpected
+
+    image_files = sorted(files, key=sort_key)
+
     # image_files = os.listdir(os.path.join(LAYOUTS_DIR, theme))
 
     max_quiz_number = find_max_quiz_number(LAYOUTS_DIR, theme)
@@ -234,7 +246,7 @@ def create_movie(theme):
     # Add background music
     background_music_path = os.path.join(MUSIC_DIR, theme, "background_music.wav")
     if os.path.exists(background_music_path):
-        bg_music = AudioFileClip(background_music_path).volumex(0.1)  # volume between 0.0 and 1.0
+        bg_music = AudioFileClip(background_music_path).volumex(0.15)  # volume between 0.0 and 1.0
 
         # Loop background music to match the video duration
         bg_music = bg_music.audio_loop(duration=final.duration)
