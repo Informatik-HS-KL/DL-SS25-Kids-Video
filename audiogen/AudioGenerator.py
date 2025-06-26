@@ -45,14 +45,14 @@ def create_audios(theme: str):
         tts = TTS("tts_models/multilingual/multi-dataset/xtts_v2").to(device)
         print(f"English speaker: {tts.speakers}")
         for key, text in eng_script.items():
-            output_dir = os.path.join(output_base, animal)
+            output_dir = os.path.join(output_base, animal.lower())
             os.makedirs(output_dir, exist_ok=True)
             file_path = os.path.join(output_dir, f"{key}_en.wav")
             tts.tts_to_file(text=text, speaker="Claribel Dervla", language="en", file_path=file_path, emotion="happy")
 
         tts = TTS("tts_models/de/thorsten/vits").to(device)
         for key, text in ger_script.items():
-            output_dir = os.path.join(output_base, animal)
+            output_dir = os.path.join(output_base, animal.lower())
             os.makedirs(output_dir, exist_ok=True)
             file_path = os.path.join(output_dir, f"{key}_de.wav")
             tts.tts_to_file(text=text, file_path=file_path, emotion="happy")
