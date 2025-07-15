@@ -3,6 +3,7 @@ import json
 import torch
 import random
 from TTS.api import TTS
+import gc
 
 def create_audios(theme: str):
     # Set paths
@@ -13,7 +14,7 @@ def create_audios(theme: str):
     with open(prompts_path, 'r', encoding='utf-8') as f:
         prompts = json.load(f)
 
-    device = "cuda" if torch.cuda.is_available() else "cpu"
+    device = "cuda:0" if torch.cuda.is_available() else "cpu"
 
     # Generate intro/outro using same models as below
     script = prompts.get("script", {})
@@ -56,6 +57,8 @@ def create_audios(theme: str):
             os.makedirs(output_dir, exist_ok=True)
             file_path = os.path.join(output_dir, f"{key}_de.wav")
             tts.tts_to_file(text=text, file_path=file_path, emotion="happy")
-
+            
+    torch.cuda.empty_cache()
+    gc.collect()
     print(f"Audio generation complete for theme: {theme}")
 

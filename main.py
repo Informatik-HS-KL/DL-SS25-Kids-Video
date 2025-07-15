@@ -3,13 +3,14 @@ from dotenv import load_dotenv
 
 load_dotenv()
 os.environ["HF_HOME"] = os.path.join(".", ".hugging_cache")
+os.environ['PYTORCH_CUDA_ALLOC_CONF'] = 'expandable_segments:True'
 
 from huggingface_hub import login
 login(token=os.getenv('HF_TOKEN'))
 
 from prompts import PromptFactory
-from videogen.ImageGenerator import create_image
-from videogen.VideoGenerator import create_video
+from videogen.ImageGenerator import create_image, cleanup_image_pipeline
+from videogen.VideoGenerator import create_video, cleanup_video_pipelines
 from audiogen.AudioGenerator import create_audios
 from moviegen.LayoutGenerator import create_layouts
 from musicgen.MusicGenerator import create_music
@@ -17,6 +18,8 @@ from moviegen.MovieGenerator import create_movie
 
 import argparse
 import sys
+import gc
+import torch
 
 def _parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser(
@@ -56,6 +59,10 @@ def main() -> int:
             image = create_image(details['image_prompt'], subject, theme)
             create_video(details['image_prompt'], subject, theme, image)
         
+        # Cleanup image and video pipelines
+        cleanup_image_pipeline()
+        cleanup_video_pipelines()
+
         create_layouts(theme)
 
         create_movie(theme)
