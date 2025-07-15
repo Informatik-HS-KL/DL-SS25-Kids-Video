@@ -17,7 +17,7 @@ IMAGE_DIR = os.path.join(".", "videogen", "images")
 
 # Video/Quiz-Platzhalterpositionen (in % vom Bild)
 # VIDEO_BOX_REL = (0.2275, 0.12, 0.1, 0.1)  # x, y, w, h
-IMAGE_BOX_REL = (0.22, 0.11, 0.555, 0.555)
+IMAGE_BOX_REL = (0.223, 0.1145, 0.555, 0.555)
 DURATION_DEFAULT = 3
 DURATION_VIDEO = 3
 
@@ -138,7 +138,7 @@ def make_clip(image_path, theme, max_quiz_number):
 
     # Video Slide
     if "video" in filename:
-        key = filename.split("_")[1].split(".")[0]
+        key = filename.split("_")[1].split(".")[0].lower()
         video_path = os.path.join(VIDEO_DIR, theme, f"{key}.mp4")
 
         audio_path_de = os.path.join(AUDIO_DIR, theme, key, "here_you_see_de.wav")
@@ -156,7 +156,7 @@ def make_clip(image_path, theme, max_quiz_number):
 
     # Quiz Question
     if "quiz" in filename and "correct" not in filename:
-        key = filename.split("_")[2].split(".")[0]
+        key = filename.split("_")[2].split(".")[0].lower()
         img_path = os.path.join(IMAGE_DIR, theme, f"{key}.png")
 
         audio_path_de = os.path.join(AUDIO_DIR, theme, "meta", "quiz_question_de.wav")

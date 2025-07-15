@@ -233,10 +233,6 @@ def create_video_image(background_path, flags_path, output_path, german_word, en
             width=4,
         )
 
-        # draw.rounded_rectangle(
-        #     [video_box_x1, video_box_y1, video_box_x2, video_box_y2], fill=box_color, radius=20
-        # )
-
         # Textboxen für Deutsch und Englisch
         word_box_width = int(width * 0.4)
         word_box_height = int(height * 0.15)
@@ -333,14 +329,6 @@ def create_quiz_image(
 
         def draw_quiz_image(image, highlight_index=None):
             draw = ImageDraw.Draw(image)
-
-            # Titel
-            # title_font = get_font(int(height * 0.06))
-            # title_text = "Wähle das richtige Wort / Choose the correct word"
-            # title_width = draw.textlength(title_text, font=title_font)
-            # title_x = (width - title_width) // 2
-            # title_y = int(height * 0.025)
-            # draw_text_with_background(draw, title_text, (title_x, title_y), title_font)
 
             # Innere Bildbox
             img_box_width = int(width * 0.55)
@@ -509,8 +497,6 @@ def create_layouts(theme):
         print(f"Fehler: Vokabular-Datei '{VOCABULARY_FILE}' enthält ungültiges JSON.")
         return
 
-    # script_data = data.get("script", {})
-
     for topic, entries in data.items():
         if topic == "script":
             continue
@@ -518,8 +504,6 @@ def create_layouts(theme):
         if not entries:
             print(f"Warnung: Keine Einträge für das Thema '{topic}' gefunden.")
             continue
-
-        # topic_safe = "".join(c if c.isalnum() else "_" for c in topic.split("/")[0].rstrip())
 
         # Willkommensbild
         welcome_bg = random.choice(background_images)
@@ -570,7 +554,7 @@ def create_layouts(theme):
         used_english_words = set()  # Track correct answers already used
 
         # Shuffle to ensure randomness without repetition
-        available_german_words = [w.capitalize() for w in german_words if word_mappings[w]["english"] not in used_english_words]
+        available_german_words = [w for w in german_words if word_mappings[w]["english"] not in used_english_words]
         random.shuffle(available_german_words)
 
         for i in range(len(available_german_words)):
