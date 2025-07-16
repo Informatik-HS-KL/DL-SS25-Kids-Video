@@ -28,7 +28,7 @@ def create_audios(theme: str):
             tts = TTS("tts_models/de/thorsten/vits").to(device)
             speaker = None  # No speaker selection for Thorsten/vits
 
-        for key in ["intro", "outro", "intro_quiz", "outro_quiz", "quiz_question"]:
+        for key in ["intro", "outro", "intro_quiz", "outro_quiz", "quiz_question", "quiz_delimiter"]:
             text = script.get(f"{key}_{lang}")
             if text:
                 os.makedirs(f"{output_base}/meta", exist_ok=True)

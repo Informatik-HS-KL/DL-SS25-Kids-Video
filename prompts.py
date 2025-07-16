@@ -14,12 +14,16 @@ class PromptFactory:
         return f"""
         Task: Based on the category {category}, create the following:
         1. Word Pairs (10 Total):
+            - Think of 10(!) simple, preschool-friendly words.
+            - Each word should have a German translation.
             - You MUST generate 10 simple word pairs (German + English translation)!
             - If fewer than 10 are provided, you MUST retry until the count is correct!  
             - Ensure the words are basic and appropriate for preschool children.
-
+            - For the quiz questions, ensure each word has a distractor (a word from your list, that is not the correct answer).
+            - Add a "distractor_idx" field to each word pair, indicating the position of the distractor in the quiz options (random number 0 or 1).
+            
         2. Image Generation Prompts
-        For each word pair, create a detailed image prompt with these strict guidelines:
+        For each of the ten word pairs, create a detailed image prompt with these strict guidelines:
             - Style: "Very joyful, happy, bright colors, simple shapes, in the style of preschool children's cartoons."
             - Composition:
                 - The whole subject is centered and fully visible.
@@ -40,7 +44,8 @@ class PromptFactory:
             - Rules:
                 - No adjectives (only simple nouns).
                 - Always name the subject clearly.
-                - Keep sentences short and repetitive for learning.
+                - Keep sentences short and simple (preschool level).
+                - Vary sentence structure slightly for each word pair.
                 - Leave a space before and after every punctuation mark.
 
         Example (English):
@@ -54,26 +59,32 @@ class PromptFactory:
             - Intro: Friendly greeting (e.g., "Hello kids! Today we’ll learn about {category}!")
             - Outro: Encouraging closing (e.g., "Great job learning! See you next time!")
             - Quiz Intro/Outro:
-                - Intro: "Let’s play a game ! Can you name these {category} ?"
-                - Outro: "Well done ! You’re so clever !"
-
+                - Intro example: "Let’s play a game ! Can you name these {category} ?"
+                - Outro example: "Well done ! You’re so clever !"
+            - Quiz Question:
+                - "Which is the right English word for the object in the image ?"
             - Rules:
                 - Use extremely simple language (preschool level).
                 - Keep it short, cheerful, and repetitive.
                 - Leave a space before and after every punctuation mark.
         
-        Only respond with a JSON which has the following structure:
+        Respond only with a JSON object containing exactly 10 word pairs (10 english words!), using the following structure:
         "{category}" : {{
             "english_word": {{
-                "tranlation": "german translation",
+                "translation": "german translation",
+                "distractor_idx": 0 or 1 (randomly chosen),
                 "image_prompt": "prompt for image generation",
                 "english_script": {{
                     "here_you_see": "english here you see a ...",
-                    "it_is_a": "english right it is a ..."
+                    "it_is_a": "english right it is a ...",
+                    "word": "english_word .",
+                    "distractor": "another english_word ."
                 }},
                 "german_script": {{
                     "here_you_see": "german here you see a ...",
-                    "it_is_a": "german right it is a ..."
+                    "it_is_a": "german right it is a ...",
+                    "word": "german_word .",
+                    "distractor": "another german_word ."
                 }}
             }},
             "
@@ -87,8 +98,10 @@ class PromptFactory:
             "intro_quiz_german": "intro to the quiz in german",
             "outro_quiz_english": "outro to the quiz in english",
             "outro_quiz_german": "outro to the quiz in german",
-            "quiz_question_english": "ask for the object in the image english"
-            "quiz_question_german": "ask for the object in the image german"
+            "quiz_question_english": "which is the right english word (ask in english)",
+            "quiz_question_german": "which is the right english(!) word (ask in german)",
+            "quiz_delimiter_english": "Or ?",
+            "quiz_delimiter_german": "Oder ?"    
         }}
         """
 

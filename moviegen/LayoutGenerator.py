@@ -103,7 +103,7 @@ def create_welcome_image(background_path, output_path, topic):
 
         # Thema in der Mitte
         topic_font = get_font(int(height * 0.08))
-        topic_width = draw.textlength(topic, font=topic_font)
+        topic_width = draw.textlength(topic.title(), font=topic_font)
         topic_x = title_box_x1 + (title_box_width - topic_width) // 2
         topic_y = title_box_y1 + (title_box_height - int(height * 0.08)) // 2
         draw.text((topic_x, topic_y), topic, fill=(0, 0, 0), font=topic_font)
@@ -281,7 +281,7 @@ def create_video_image(background_path, flags_path, output_path, german_word, en
         german_text_x = german_box_x1 + int(word_box_width * 0.33)
         german_text_y = word_box_y1 + (word_box_height - int(height * 0.06)) // 2
         draw.text(
-            (german_text_x, german_text_y), german_word.capitalize(), fill=(0, 0, 0), font=word_font
+            (german_text_x, german_text_y), german_word.title(), fill=(0, 0, 0), font=word_font
         )
 
         # Englisches Wort
@@ -289,7 +289,7 @@ def create_video_image(background_path, flags_path, output_path, german_word, en
         english_text_y = word_box_y1 + (word_box_height - int(height * 0.06)) // 2
         draw.text(
             (english_text_x, english_text_y),
-            english_word.capitalize(),
+            english_word.title(),
             fill=(0, 0, 0),
             font=word_font,
         )
@@ -389,7 +389,7 @@ def create_quiz_image(
                     # Wort für die Option
                     word_x = x + int(option_box_width * 0.2)
                     word_y = letter_y
-                    draw.text((word_x, word_y), options[i].capitalize(), fill=(0, 0, 0), font=option_font)
+                    draw.text((word_x, word_y), options[i].title(), fill=(0, 0, 0), font=option_font)
 
         # Normal quiz
         quiz_image = background.copy()
@@ -515,7 +515,7 @@ def create_layouts(theme):
         create_welcome_image(
             welcome_bg,
             welcome_output,
-            topic
+            topic.title()
         )
 
         german_words = []
@@ -533,7 +533,8 @@ def create_layouts(theme):
                 "english": english_word,
                 "image_prompt": info.get("image_prompt", ""),
                 "german_script": info.get("german_script", {}),
-                "english_script": info.get("english_script", {})
+                "english_script": info.get("english_script", {}),
+                "distractor_idx": info.get("distractor_idx", {})
             }
 
             # Video-Bild
@@ -557,29 +558,27 @@ def create_layouts(theme):
         available_german_words = [w for w in german_words if word_mappings[w]["english"] not in used_english_words]
         random.shuffle(available_german_words)
 
-        for i in range(len(available_german_words)):
+        for i, quiz_german_word in enumerate(available_german_words):
             quiz_bg = random.choice(background_images)
+            word_info = word_mappings[quiz_german_word]
+            print(word_info)
+            correct_english = word_info["english"]
+            distractor_pos = word_info["distractor_idx"]
+            distractor_text = word_info["english_script"].get("distractor", "No distractor available")
 
-            quiz_german_word = available_german_words[i]
-            correct_english = word_mappings[quiz_german_word]["english"]
-            used_english_words.add(correct_english)
+            if distractor_pos in (0, 1):
+                quiz_options = [None, None]
+                quiz_options[distractor_pos] = distractor_text
+                quiz_options[1 - distractor_pos] = correct_english
+            else:
+                quiz_options = [correct_english, distractor_text]
+                random.shuffle(quiz_options)
 
-            # Exclude the correct answer and previously used distractors
-            remaining_distractors = [w for w in all_english_words if w != correct_english and w not in used_english_words]
-            
-            # Fallback: if not enough unique distractors, reuse others (but still different from correct)
-            if not remaining_distractors:
-                remaining_distractors = [w for w in all_english_words if w != correct_english]
-
-            distractor = random.choice(remaining_distractors)
-
-            quiz_options = [correct_english, distractor]
-            random.shuffle(quiz_options)
             correct_index = quiz_options.index(correct_english)
 
             quiz_filename = f"quiz_{i + 1}_{correct_english.replace(' ', '_').lower()}"
-            quiz_output = os.path.join(OUTPUT_DIR, topic, f"{quiz_filename}.png")
-            quiz_correct_output = os.path.join(OUTPUT_DIR, topic, f"{quiz_filename}_correct.png")
+            quiz_output = os.path.join(OUTPUT_DIR, topic, f"{quiz_filename}_{distractor_pos}.png")
+            quiz_correct_output = os.path.join(OUTPUT_DIR, topic, f"{quiz_filename}_{distractor_pos}_correct.png")
 
             create_quiz_image(
                 background_path=quiz_bg,
@@ -591,11 +590,11 @@ def create_layouts(theme):
 
         quiz_intro_filename = f"quiz_{len(available_german_words)+1}"
         quiz_intro_output = os.path.join(OUTPUT_DIR, topic, f"{quiz_intro_filename}.png")
-        create_quiz_intro_outro(background_path=quiz_bg,output_path=quiz_intro_output, topic=topic,)
+        create_quiz_intro_outro(background_path=quiz_bg,output_path=quiz_intro_output, topic=topic.title(),)
 
         quiz_outro_filename = f"quiz_0"
         quiz_outro_output = os.path.join(OUTPUT_DIR, topic, f"{quiz_outro_filename}.png")        
-        create_quiz_intro_outro(background_path=quiz_bg,output_path=quiz_outro_output, topic=topic, done=True)
+        create_quiz_intro_outro(background_path=quiz_bg,output_path=quiz_outro_output, topic=topic.title(), done=True)
 
         # Abschiedsbild
         goodbye_bg = random.choice(background_images)

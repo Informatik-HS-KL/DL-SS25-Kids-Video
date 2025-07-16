@@ -17,7 +17,7 @@ IMAGE_DIR = os.path.join(".", "videogen", "images")
 
 # Video/Quiz-Platzhalterpositionen (in % vom Bild)
 # VIDEO_BOX_REL = (0.2275, 0.12, 0.1, 0.1)  # x, y, w, h
-IMAGE_BOX_REL = (0.223, 0.1145, 0.555, 0.555)
+IMAGE_BOX_REL = (0.223, 0.11635, 0.555, 0.555)
 DURATION_DEFAULT = 3
 DURATION_VIDEO = 3
 
@@ -159,16 +159,64 @@ def make_clip(image_path, theme, max_quiz_number):
         key = filename.split("_")[2].split(".")[0].lower()
         img_path = os.path.join(IMAGE_DIR, theme, f"{key}.png")
 
-        audio_path_de = os.path.join(AUDIO_DIR, theme, "meta", "quiz_question_de.wav")
-        audio_path_en = os.path.join(AUDIO_DIR, theme, "meta", "quiz_question_en.wav")
-        audioclip_de = AudioFileClip(extend_audio_with_silence(audio_path_de))
-        audioclip_en = AudioFileClip(extend_audio_with_silence(audio_path_en))        
-        # audioclip_de = AudioFileClip(os.path.join(AUDIO_DIR, theme, key, "quiz_question_de.wav"))
-        # audioclip_en = AudioFileClip(os.path.join(AUDIO_DIR, theme, key, "quiz_question_en.wav"))
+        # Parse distractor index from filename
+        distractor_idx = int(filename.split("_")[3].split(".")[0])
+        if distractor_idx not in (0, 1):
+            raise ValueError(f"distractor_idx must be 0 or 1 (got {distractor_idx})")
 
-        quiz_clip_de = insert_media_on_image(image_path, img_path, audioclip_de.duration, "image").set_audio(audioclip_de)
-        quiz_clip_en = insert_media_on_image(image_path, img_path, audioclip_en.duration, "image").set_audio(audioclip_en)
+        # Build audio paths
+        audio_right_word_de      = os.path.join(AUDIO_DIR, theme, key, "word_de.wav")
+        audio_right_word_en      = os.path.join(AUDIO_DIR, theme, key, "word_en.wav")
+        audio_distractor_word_de = os.path.join(AUDIO_DIR, theme, key, "distractor_de.wav")
+        audio_distractor_word_en = os.path.join(AUDIO_DIR, theme, key, "distractor_en.wav")
 
+        # Arrange audio paths based on distractor index
+        paths_de = [None, None]
+        paths_en = [None, None]
+        paths_de[distractor_idx] = audio_distractor_word_de
+        paths_en[distractor_idx] = audio_distractor_word_en
+        other_idx = 1 - distractor_idx
+        paths_de[other_idx] = audio_right_word_de
+        paths_en[other_idx] = audio_right_word_en
+
+        # Load quiz question audio
+        quiz_question_path_de = os.path.join(AUDIO_DIR, theme, "meta", "quiz_question_de.wav")
+        quiz_question_path_en = os.path.join(AUDIO_DIR, theme, "meta", "quiz_question_en.wav")
+        quiz_audio_de = AudioFileClip(extend_audio_with_silence(quiz_question_path_de, prepend_ms=250, append_ms=250))
+        quiz_audio_en = AudioFileClip(extend_audio_with_silence(quiz_question_path_en, prepend_ms=250, append_ms=250))
+
+        # Load delimiter audio
+        delimiter_path_de = os.path.join(AUDIO_DIR, theme, "meta", "quiz_delimiter_de.wav")
+        delimiter_path_en = os.path.join(AUDIO_DIR, theme, "meta", "quiz_delimiter_en.wav")
+        delimiter_clip_de = AudioFileClip(delimiter_path_de)
+        delimiter_clip_en = AudioFileClip(delimiter_path_en)
+
+        # Main image clips (with question audio)
+        quiz_clip_de = insert_media_on_image(image_path, img_path, quiz_audio_de.duration, "image").set_audio(quiz_audio_de)
+        quiz_clip_en = insert_media_on_image(image_path, img_path, quiz_audio_en.duration, "image").set_audio(quiz_audio_en)
+
+        # Word audio clips (DE + delimiter in between)
+        word_clip_de_0 = AudioFileClip(extend_audio_with_silence(paths_de[0], prepend_ms=50, append_ms=50))
+        word_clip_de_1 = AudioFileClip(extend_audio_with_silence(paths_de[1], prepend_ms=50, append_ms=50))
+        word_clips_de = [
+            insert_media_on_image(image_path, img_path, word_clip_de_0.duration, "image").set_audio(word_clip_de_0),
+            insert_media_on_image(image_path, img_path, delimiter_clip_de.duration, "image").set_audio(delimiter_clip_de),
+            insert_media_on_image(image_path, img_path, word_clip_de_1.duration, "image").set_audio(word_clip_de_1)
+        ]
+
+        # Word audio clips (EN + delimiter in between)
+        word_clip_en_0 = AudioFileClip(extend_audio_with_silence(paths_en[0], prepend_ms=50, append_ms=50))
+        word_clip_en_1 = AudioFileClip(extend_audio_with_silence(paths_en[1], prepend_ms=50, append_ms=50))
+        word_clips_en = [
+            insert_media_on_image(image_path, img_path, word_clip_en_0.duration, "image").set_audio(word_clip_en_0),
+            insert_media_on_image(image_path, img_path, delimiter_clip_en.duration, "image").set_audio(delimiter_clip_en),
+            insert_media_on_image(image_path, img_path, word_clip_en_1.duration, "image").set_audio(word_clip_en_1)
+        ]
+
+        # Build full quiz sequence
+        quiz_sequence = [ quiz_clip_de, quiz_clip_en, *word_clips_en] #, *word_clips_de]
+
+        # Check for "correct" image/audio
         correct_filename = filename.replace(".png", "_correct.png")
         correct_image_path = os.path.join(LAYOUTS_DIR, theme, correct_filename)
 
@@ -176,22 +224,16 @@ def make_clip(image_path, theme, max_quiz_number):
             audio_path_de = os.path.join(AUDIO_DIR, theme, key, "it_is_a_de.wav")
             audio_path_en = os.path.join(AUDIO_DIR, theme, key, "it_is_a_en.wav")
             audioclip_de = AudioFileClip(extend_audio_with_silence(audio_path_de))
-            audioclip_en = AudioFileClip(extend_audio_with_silence(audio_path_en))     
+            audioclip_en = AudioFileClip(extend_audio_with_silence(audio_path_en))
 
             correct_clip_de = insert_media_on_image(correct_image_path, img_path, audioclip_de.duration, "image").set_audio(audioclip_de)
             correct_clip_en = insert_media_on_image(correct_image_path, img_path, audioclip_en.duration, "image").set_audio(audioclip_en)
-            return concatenate_videoclips([quiz_clip_de, quiz_clip_en, correct_clip_de, correct_clip_en], method="compose")
 
-        return concatenate_videoclips([quiz_clip_de, quiz_clip_en], method="compose")
+            quiz_sequence.extend([correct_clip_de, correct_clip_en])
 
-    # Fallback: use default image + intro audio
-    audio_path_de = os.path.join(AUDIO_DIR, theme, "meta", "intro_de.wav")
-    audio_path_en = os.path.join(AUDIO_DIR, theme, "meta", "intro_en.wav")
-    audioclip_de = AudioFileClip(extend_audio_with_silence(audio_path_de))
-    audioclip_en = AudioFileClip(extend_audio_with_silence(audio_path_en)) 
-    # audioclip_de = AudioFileClip(os.path.join(AUDIO_DIR, theme, "meta", "intro_de.wav"))
-    # audioclip_en = AudioFileClip(os.path.join(AUDIO_DIR, theme, "meta", "intro_en.wav"))
-    return build_text_clip(audioclip_de, audioclip_en)
+        return concatenate_videoclips(quiz_sequence, method="compose")
+
+
 
 def find_max_quiz_number(layouts_dir: os.PathLike, theme: str) -> int | None:
     """
