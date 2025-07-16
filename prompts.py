@@ -21,7 +21,7 @@ class PromptFactory:
             - Ensure the words are basic and appropriate for preschool children.
             - For the quiz questions, ensure each word has a distractor (a word from your list, that is not the correct answer).
             - Add a "distractor_idx" field to each word pair, indicating the position of the distractor in the quiz options (random number 0 or 1).
-            
+
         2. Image Generation Prompts
         For each of the ten word pairs, create a detailed image prompt with these strict guidelines:
             - Style: "Very joyful, happy, bright colors, simple shapes, in the style of preschool children's cartoons."
@@ -62,7 +62,7 @@ class PromptFactory:
                 - Intro example: "Let’s play a game ! Can you name these {category} ?"
                 - Outro example: "Well done ! You’re so clever !"
             - Quiz Question:
-                - "Which is the right English word for the object in the image ?"
+                - Question example: "Which is the right English word ?"
             - Rules:
                 - Use extremely simple language (preschool level).
                 - Keep it short, cheerful, and repetitive.
@@ -77,14 +77,14 @@ class PromptFactory:
                 "english_script": {{
                     "here_you_see": "english here you see a ...",
                     "it_is_a": "english right it is a ...",
-                    "word": "english_word .",
-                    "distractor": "another english_word ."
+                    "word": "english_word",
+                    "distractor": "another english_word"
                 }},
                 "german_script": {{
                     "here_you_see": "german here you see a ...",
                     "it_is_a": "german right it is a ...",
-                    "word": "german_word .",
-                    "distractor": "another german_word ."
+                    "word": "german_word",
+                    "distractor": "another german_word"
                 }}
             }},
             "
