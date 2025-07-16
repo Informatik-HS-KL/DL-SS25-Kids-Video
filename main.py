@@ -18,8 +18,6 @@ from moviegen.MovieGenerator import create_movie
 
 import argparse
 import sys
-import gc
-import torch
 
 def _parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser(
@@ -42,7 +40,6 @@ def main() -> int:
     args = _parse_args()
     
     for topic in args.topics:
-        print(topic)
         promptFactory = PromptFactory()
         json = promptFactory.generate_prompts(topic)
         
