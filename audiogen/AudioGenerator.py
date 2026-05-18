@@ -1,9 +1,29 @@
 import os
 import json
 import torch
-import random
-from TTS.api import TTS
+import soundfile as sf
 import gc
+from qwen_tts import Qwen3TTSModel
+
+def sanitize_tts_text(text: str) -> str:
+    """Rigorously cleans text to prevent auto-regressive TTS hallucinations."""
+    if not text:
+        return ""
+    # Strip dangerous spaces before punctuation
+    text = text.replace(" .", ".").replace(" !", "!").replace(" ?", "?").replace(" ,", ",")
+
+    # Convert to comma for a natural pause
+    text = text.replace("...", ",").replace("\n", " ")
+
+    # Crush double spaces
+    while "  " in text:
+        text = text.replace("  ", " ")
+    text = text.strip()
+
+    # Force an end token if no punctuation exists
+    if text and text[-1] not in [".", "!", "?"]:
+        text += "."
+    return text
 
 def create_audios(theme: str):
     # Set paths
@@ -16,48 +36,84 @@ def create_audios(theme: str):
 
     device = "cuda:0" if torch.cuda.is_available() else "cpu"
 
-    # Generate intro/outro using same models as below
+    print("Loading Qwen3-TTS model...")
+    tts_model = Qwen3TTSModel.from_pretrained(
+        "Qwen/Qwen3-TTS-12Hz-1.7B-CustomVoice",
+        device_map=device,
+        dtype=torch.bfloat16,
+    )
+
+    instruct = "Friendly, warm, and enthusiastic early childhood educator. Speaking clearly, with a slightly slower pace and encouraging tone."
+    speaker_en = "Aiden"   # English-native speaker from Qwen3-TTS CustomVoice
+    speaker_de = "Sohee"   # German-native speaker from Qwen3-TTS CustomVoice
+
+    # Generate intro/outro
     script = prompts.get("script", {})
     for lang in ["english", "german"]:
+        qwen_lang = "English" if lang == "english" else "German"
         lang_code = "en" if lang == "english" else "de"
-        # Init TTS per language
-        if lang == "english":
-            tts = TTS("tts_models/multilingual/multi-dataset/xtts_v2").to(device)
-            speaker = "Claribel Dervla"
-        else:
-            tts = TTS("tts_models/de/thorsten/vits").to(device)
-            speaker = None  # No speaker selection for Thorsten/vits
 
-        for key in ["intro", "outro", "intro_quiz", "outro_quiz", "quiz_question", "quiz_delimiter"]:
+        # Generate meta audio 
+        for key in [
+            "intro", "outro",
+            "intro_quiz", "outro_quiz",
+            "quiz_question", "quiz_delimiter",
+            "jingle_intro", "jingle_quiz", "jingle_outro", 
+        ]:
             text = script.get(f"{key}_{lang}")
             if text:
+                text = sanitize_tts_text(text)
                 os.makedirs(f"{output_base}/meta", exist_ok=True)
                 file_path = f"{output_base}/meta/{key}_{lang_code}.wav"
-                if lang == "english":
-                    tts.tts_to_file(text=text, speaker=speaker, language=lang_code, file_path=file_path, emotion="happy")
-                else:
-                    tts.tts_to_file(text=text, file_path=file_path, emotion="happy")
+                
+                # Skip if already generated 
+                if os.path.exists(file_path):
+                    continue
+                wavs, sr = tts_model.generate_custom_voice(
+                    text=text,
+                    language=qwen_lang,
+                    speaker=speaker_en if lang == "english" else speaker_de,
+                    instruct=instruct
+                )
+                sf.write(file_path, wavs[0], sr)
 
-    # Generate animal scripts
-    for animal, data in prompts.get(theme, {}).items():
+    # Generate scripts
+    for subject, data in prompts.get(theme, {}).items():
+        if subject == "script" or not isinstance(data, dict):
+            continue
+
         eng_script = data.get("english_script", {})
         ger_script = data.get("german_script", {})
 
-        tts = TTS("tts_models/multilingual/multi-dataset/xtts_v2").to(device)
-        print(f"English speaker: {tts.speakers}")
         for key, text in eng_script.items():
-            output_dir = os.path.join(output_base, animal.lower())
+            text = sanitize_tts_text(text)
+            output_dir = os.path.join(output_base, subject.lower())
             os.makedirs(output_dir, exist_ok=True)
             file_path = os.path.join(output_dir, f"{key}_en.wav")
-            tts.tts_to_file(text=text, speaker="Claribel Dervla", language="en", file_path=file_path, emotion="happy")
+            
+            wavs, sr = tts_model.generate_custom_voice(
+                text=text,
+                language="English",
+                speaker=speaker_en,
+                instruct=instruct
+            )
+            sf.write(file_path, wavs[0], sr)
 
-        tts = TTS("tts_models/de/thorsten/vits").to(device)
         for key, text in ger_script.items():
-            output_dir = os.path.join(output_base, animal.lower())
+            text = sanitize_tts_text(text)
+            output_dir = os.path.join(output_base, subject.lower())
             os.makedirs(output_dir, exist_ok=True)
             file_path = os.path.join(output_dir, f"{key}_de.wav")
-            tts.tts_to_file(text=text, file_path=file_path, emotion="happy")
             
+            wavs, sr = tts_model.generate_custom_voice(
+                text=text,
+                language="German",
+                speaker=speaker_de,
+                instruct=instruct
+            )
+            sf.write(file_path, wavs[0], sr)
+            
+    del tts_model
     torch.cuda.empty_cache()
     gc.collect()
     print(f"Audio generation complete for theme: {theme}")
