@@ -1,0 +1,12 @@
+{% if items %}
+<div class="grid-media">
+  {% for i in items %}
+  <figure class="media-card">
+    <video src="{{ i.media_url }}" controls muted loop playsinline preload="metadata"></video>
+    <figcaption>{{ i.rel }}</figcaption>
+  </figure>
+  {% endfor %}
+</div>
+{% else %}
+<div class="empty-hint">Waiting for video clips…</div>
+{% endif %}

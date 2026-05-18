@@ -1,0 +1,10 @@
+{% if items %}
+  {% for i in items %}
+  <div class="hero-video" style="margin-bottom: 1rem;">
+    <video src="{{ i.media_url }}" controls playsinline preload="metadata"></video>
+    <p class="muted" style="margin: 0.5rem 0 0; font-size: 0.8rem;">{{ i.rel }}</p>
+  </div>
+  {% endfor %}
+{% else %}
+<div class="empty-hint">No final movie yet — it appears when the full pipeline completes.</div>
+{% endif %}

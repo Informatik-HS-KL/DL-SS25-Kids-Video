@@ -1,0 +1,257 @@
+{% extends "dashboard/base.html" %}
+
+{% block title %}Job {{ job.job_id }} — Arab Kids Video{% endblock %}
+
+{% block body %}
+  <div
+    id="job-root"
+    data-poll-url="{{ poll_url|escape }}"
+    data-live="{% if job.status == 'running' %}1{% else %}0{% endif %}"
+  >
+    <header class="topbar">
+      <div>
+        <p style="margin: 0 0 0.35rem;"><a href="{% url 'dashboard:home' %}">← All jobs</a></p>
+        <div class="brand">Job <span>{{ job.job_id }}</span></div>
+      </div>
+      <div id="status-wrap">
+        {% if job.status == "running" %}
+          <span class="badge badge-running"><span class="live-dot" aria-hidden="true"></span>Live</span>
+        {% elif job.status == "success" %}
+          <span class="badge badge-success">Success</span>
+        {% elif job.status == "failed" %}
+          <span class="badge badge-failed">Failed</span>
+        {% else %}
+          <span class="badge badge-unknown">{{ job.status }}</span>
+        {% endif %}
+      </div>
+    </header>
+
+    <p class="muted" id="job-meta-line">
+      Topics: <strong>{{ topics_list|join:", " }}</strong>
+      {% if job.pid %} · PID {{ job.pid }}{% endif %}
+      · Started {{ job.created_at }}
+      {% if job.finished_at %}· Finished {{ job.finished_at }}{% endif %}
+      {% if job.return_code is not None %}· Exit {{ job.return_code }}{% endif %}
+    </p>
+
+    <div class="layout-split">
+      <div class="card">
+        <h2>Console log</h2>
+        <pre class="console" id="console-log">{{ job.log_text }}</pre>
+        <p class="muted" id="poll-hint" style="margin: 0.75rem 0 0; font-size: 0.8rem;">
+          {% if job.status == "running" %}
+            Updating every 2s while the job is running.
+          {% else %}
+            Job finished — log is static. Open a new job from the home page to generate more.
+          {% endif %}
+        </p>
+      </div>
+
+      <div class="card">
+        <h2>Media preview</h2>
+        <p class="muted" style="margin-top: -0.5rem;">Images and clips appear here as soon as they are written to disk.</p>
+
+        <h3 class="section-title">Final movies</h3>
+        <div id="gallery-final">{% include "dashboard/_gallery_final.html" with items=media_preview.final_movies only %}</div>
+
+        <h3 class="section-title">Generated images (FLUX)</h3>
+        <div id="gallery-images">{% include "dashboard/_gallery_images.html" with items=media_preview.images only %}</div>
+
+        <h3 class="section-title">Generated clips (LTX)</h3>
+        <div id="gallery-videos">{% include "dashboard/_gallery_videos.html" with items=media_preview.videos only %}</div>
+
+        <h3 class="section-title">Layouts</h3>
+        <div id="gallery-layouts">{% include "dashboard/_gallery_images.html" with items=media_preview.layouts empty_hint="Waiting for layout slides…" only %}</div>
+      </div>
+    </div>
+  </div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+(function () {
+  const root = document.getElementById("job-root");
+  if (!root) return;
+
+  const pollUrl = root.dataset.pollUrl;
+  const logEl = document.getElementById("console-log");
+  const statusWrap = document.getElementById("status-wrap");
+  const metaLine = document.getElementById("job-meta-line");
+  const pollHint = document.getElementById("poll-hint");
+  const galleries = {
+    final_movies: document.getElementById("gallery-final"),
+    images: document.getElementById("gallery-images"),
+    videos: document.getElementById("gallery-videos"),
+    layouts: document.getElementById("gallery-layouts"),
+  };
+
+  let stickLogToBottom = true;
+  if (logEl) {
+    logEl.addEventListener("scroll", function () {
+      const th = 96;
+      stickLogToBottom =
+        logEl.scrollHeight - logEl.scrollTop - logEl.clientHeight < th;
+    });
+  }
+
+  function basename(path) {
+    const parts = path.split("/");
+    return parts[parts.length - 1] || path;
+  }
+
+  function renderFinal(container, items) {
+    if (!container) return;
+    container.innerHTML = "";
+    if (!items || !items.length) {
+      const el = document.createElement("div");
+      el.className = "empty-hint";
+      el.textContent = "No final movie yet — it appears when the full pipeline completes.";
+      container.appendChild(el);
+      return;
+    }
+    items.forEach(function (item) {
+      const wrap = document.createElement("div");
+      wrap.className = "hero-video";
+      const v = document.createElement("video");
+      v.controls = true;
+      v.preload = "metadata";
+      v.src = item.media_url;
+      v.setAttribute("playsinline", "");
+      wrap.appendChild(v);
+      const cap = document.createElement("p");
+      cap.className = "muted";
+      cap.style.margin = "0.5rem 0 0";
+      cap.style.fontSize = "0.8rem";
+      cap.textContent = item.rel;
+      wrap.appendChild(cap);
+      container.appendChild(wrap);
+    });
+  }
+
+  function renderGrid(container, items, mode) {
+    if (!container) return;
+    container.innerHTML = "";
+    if (!items || !items.length) {
+      const el = document.createElement("div");
+      el.className = "empty-hint";
+      el.textContent =
+        mode === "video"
+          ? "Waiting for video clips…"
+          : "Waiting for images…";
+      container.appendChild(el);
+      return;
+    }
+    const grid = document.createElement("div");
+    grid.className = "grid-media";
+    items.forEach(function (item) {
+      const fig = document.createElement("figure");
+      fig.className = "media-card";
+      if (mode === "video") {
+        const v = document.createElement("video");
+        v.src = item.media_url;
+        v.controls = true;
+        v.muted = true;
+        v.loop = true;
+        v.preload = "metadata";
+        v.setAttribute("playsinline", "");
+        fig.appendChild(v);
+      } else {
+        const img = document.createElement("img");
+        img.src = item.media_url;
+        img.alt = item.rel;
+        img.loading = "lazy";
+        fig.appendChild(img);
+      }
+      const cap = document.createElement("figcaption");
+      cap.textContent = basename(item.rel);
+      fig.appendChild(cap);
+      grid.appendChild(fig);
+    });
+    container.appendChild(grid);
+  }
+
+  function renderStatus(status) {
+    if (!statusWrap) return;
+    statusWrap.innerHTML = "";
+    const span = document.createElement("span");
+    span.className = "badge ";
+    if (status === "running") {
+      span.className += "badge-running";
+      const dot = document.createElement("span");
+      dot.className = "live-dot";
+      dot.setAttribute("aria-hidden", "true");
+      span.appendChild(dot);
+      span.appendChild(document.createTextNode("Live"));
+    } else if (status === "success") {
+      span.className += "badge-success";
+      span.textContent = "Success";
+    } else if (status === "failed") {
+      span.className += "badge-failed";
+      span.textContent = "Failed";
+    } else {
+      span.className += "badge-unknown";
+      span.textContent = status || "unknown";
+    }
+    statusWrap.appendChild(span);
+  }
+
+  function applyPayload(data) {
+    if (!data) return;
+    renderStatus(data.status);
+    if (logEl) {
+      logEl.textContent = data.log_text || "";
+      if (stickLogToBottom) {
+        logEl.scrollTop = logEl.scrollHeight;
+      }
+    }
+    const art = data.artifacts || {};
+    renderFinal(galleries.final_movies, art.final_movies);
+    renderGrid(galleries.images, art.images, "image");
+    renderGrid(galleries.videos, art.videos, "video");
+    renderGrid(galleries.layouts, art.layouts, "image");
+
+    if (metaLine && data.topics) {
+      metaLine.textContent =
+        "Topics: " +
+        data.topics.join(", ") +
+        (data.pid != null ? " · PID " + data.pid : "") +
+        (data.created_at ? " · Started " + data.created_at : "") +
+        (data.finished_at ? " · Finished " + data.finished_at : "") +
+        (data.return_code != null ? " · Exit " + data.return_code : "");
+    }
+    if (pollHint) {
+      pollHint.textContent =
+        data.status === "running"
+          ? "Updating every 2s while the job is running."
+          : "Job finished — log is static. Open a new job from the home page to generate more.";
+    }
+    return data.status;
+  }
+
+  let timer = null;
+  function scheduleNext(ms) {
+    if (timer) clearTimeout(timer);
+    if (ms > 0) timer = setTimeout(tick, ms);
+  }
+
+  async function tick() {
+    try {
+      const res = await fetch(pollUrl, { headers: { Accept: "application/json" } });
+      if (!res.ok) {
+        scheduleNext(5000);
+        return;
+      }
+      const data = await res.json();
+      const status = applyPayload(data);
+      scheduleNext(status === "running" ? 2000 : 0);
+    } catch (e) {
+      scheduleNext(5000);
+    }
+  }
+
+  if (root.dataset.live === "1") {
+    void tick();
+  }
+})();
+</script>
+{% endblock %}

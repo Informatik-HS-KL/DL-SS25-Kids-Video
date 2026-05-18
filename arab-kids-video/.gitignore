@@ -1,0 +1,23 @@
+# ignore env
+.env
+
+# ignore cache and temporary data
+.hugging_cache*
+__pycache__/
+*.log
+*.out
+
+# ... EXCEPT the ones in moviegen/img/
+!moviegen/img/
+!moviegen/img/*.png
+!moviegen/img/*.jpg
+
+# Ignore generated media files ...
+*.json
+*.png
+*.jpg
+*.wav
+*.mp4
+
+# ignore venv
+venv/

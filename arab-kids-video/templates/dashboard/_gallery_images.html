@@ -1,0 +1,12 @@
+{% if items %}
+<div class="grid-media">
+  {% for i in items %}
+  <figure class="media-card">
+    <img src="{{ i.media_url }}" alt="{{ i.rel }}" loading="lazy" width="400" height="400" />
+    <figcaption>{{ i.rel }}</figcaption>
+  </figure>
+  {% endfor %}
+</div>
+{% else %}
+<div class="empty-hint">{{ empty_hint|default:"Waiting for images…" }}</div>
+{% endif %}

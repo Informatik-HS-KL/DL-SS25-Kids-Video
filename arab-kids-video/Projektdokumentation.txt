@@ -1,0 +1,194 @@
+================================================================================
+  PROJEKTDOKUMENTATION – KI-ndervideos
+  Zweisprachige Lernvideos für Vorschulkinder (Englisch + Arabisch)
+  Verfasst von: Arab Kids Video Development Team
+  Zeitraum: April 2026
+================================================================================
+
+
+WAS IST DIESES PROJEKT?
+------------------------
+
+Ich habe im Rahmen dieses Projekts eine vollautomatische Pipeline entwickelt,
+die aus einem einzigen Thema-Begriff (z. B. "animals" oder "fruits") ein
+fertiges Lernvideo für Vorschulkinder generiert. Das Video enthält 10 Vokabeln
+auf Englisch und Arabisch, mit passenden Bildern, animierten Videos, Voiceover
+und Hintergrundmusik – alles komplett automatisch, ohne manuelle Eingriffe.
+
+Gestartet wird das System einfach mit:
+
+    python main.py animals
+
+Das fertige Video landet dann in:  moviegen/videos/animals.mp4
+
+
+--------------------------------------------------------------------------------
+WIE LÄUFT DER PROZESS AB?
+--------------------------------------------------------------------------------
+
+Der gesamte Ablauf ist in 7 Stufen aufgeteilt, die nacheinander ausgeführt
+werden:
+
+Stufe 1 – Prompt-Generierung
+    Zuerst lasse ich GPT-4 10 passende Vokabeln zum Thema auswählen und für
+    jede Vokabel Folgendes erstellen: ein Bildprompt, ein Sprecherskript auf
+    Englisch und Arabisch sowie Quizfragen mit Distraktoren. Das Ergebnis wird
+    als JSON-Datei gespeichert, damit man es beim nächsten Durchlauf nicht neu
+    generieren muss.
+
+Stufe 2 – Musikgenerierung
+    Ich lasse MusicGen drei Musikstücke erstellen: eine fröhliche Intromusik,
+    eine ruhige Hintergrundmelodie für die Lernsequenz und eine leicht
+    spannungsvolle Quizmusik.
+
+Stufe 3 – Audiogenerierung
+    Für jede Vokabel werden mehrere Sprachspuren erzeugt – auf Englisch und
+    auf Arabisch. Für Englisch nutze ich das Qwen3-TTS-Modell, für Arabisch
+    greife ich auf den Microsoft Edge TTS Dienst zurück
+    (Stimme: ar-SA-ZariyahNeural). Insgesamt entstehen pro Thema ca. 80–92
+    Audio-Dateien.
+
+Stufe 4 – Bildgenerierung
+    Mit dem FLUX.1-schnell-Modell generiere ich für jede Vokabel ein
+    Cartoon-Bild im Kinderbuchstil, mit einem thematisch passenden
+    Hintergrund. Ich habe den Stil so eingestellt, dass die Bilder hell,
+    bunt und kindgerecht wirken – also keine realistischen Fotos.
+
+Stufe 5 – Videogenerierung
+    Das LTX-Video-Modell animiert jedes Bild zu einem kurzen Video-Clip
+    (ca. 4 Sekunden). Dabei soll das Hauptobjekt eine leichte natürliche
+    Bewegung zeigen, während der Hintergrund sanft in Bewegung bleibt.
+    Die Kamera bleibt dabei stabil, damit das Video nicht unruhig wirkt.
+
+Stufe 6 – Layout-Generierung
+    Mit Python (PIL) erstelle ich alle visuellen Folien: eine Willkommensfolie,
+    pro Vokabel eine Video-Folie mit Worteinblendungen und Flaggen, sowie
+    die Quiz-Folien mit zwei Antwortmöglichkeiten. Für jede richtige Antwort
+    gibt es auch eine Variante, bei der die korrekte Antwort grün markiert ist.
+
+Stufe 7 – Finale Komposition
+    Am Ende werden alle Clips, Audios, Layouts und die Hintergrundmusik mit
+    MoviePy zusammengefügt und als fertiges MP4-Video exportiert.
+
+
+--------------------------------------------------------------------------------
+WELCHE MODELLE HABE ICH VERWENDET?
+--------------------------------------------------------------------------------
+
+Bildgenerierung:
+    FLUX.1-schnell von Black Forest Labs
+    → Schnelles Diffusionsmodell, sehr gut geeignet für Cartoon-Illustrationen.
+      Ich lade es über Hugging Face und führe es lokal auf der GPU aus.
+
+Videogenerierung:
+    LTX-Video 0.9.7-dev von Lightricks
+    → Image-to-Video Modell, das aus einem Bild + Textprompt einen animierten
+      Clip erstellt. Das Modell ist sehr groß (~77 GB), deshalb nutze ich
+      CPU-Offloading, damit es auch auf begrenztem VRAM läuft.
+
+Sprachausgabe Englisch:
+    Qwen3-TTS (1.7B Parameter) von Alibaba/Qwen
+    → Läuft lokal auf der GPU. Sehr natürliche Aussprache, ideal für
+      kindgerechte Inhalte.
+
+Sprachausgabe Arabisch:
+    Microsoft Edge TTS – Stimme: ar-SA-ZariyahNeural
+    → Da kein lokales Modell für Arabisch mit ausreichender Qualität
+      verfügbar war, nutze ich hier den kostenlosen Cloud-Dienst von Microsoft.
+
+Musikgenerierung:
+    MusicGen-Medium von Meta (Facebook)
+    → Textgesteuerte Musikgenerierung. Ich übergebe Beschreibungen wie
+      "fröhliche Kindermusik mit Xylophon" und bekomme passende WAV-Dateien.
+
+Prompt-Generierung:
+    GPT-4 über die OpenAI API
+    → Erstellt die Vokabellisten, Sprecherskripte und Quiztexte automatisch
+      auf Basis des Themas.
+
+Video-Komposition:
+    MoviePy + PIL (Python-Bibliotheken)
+    → Kein KI-Modell, sondern klassische Videobearbeitung in Python.
+      Zuständig für das Zusammenfügen aller Medien zum Endvideo.
+
+
+--------------------------------------------------------------------------------
+PROBLEME, DIE AUFGETRETEN SIND – UND WIE ICH SIE GELÖST HABE
+--------------------------------------------------------------------------------
+
+Problem 1: Coqui TTS funktionierte nicht mit Python 3.12
+    Ich hatte ursprünglich geplant, Coqui XTTS v2 für die Sprachausgabe zu
+    verwenden, aber das Paket lässt sich unter Python 3.12 nicht installieren –
+    es unterstützt nur bis Python 3.11. Da ich keine Möglichkeit hatte,
+    Python zu wechseln, habe ich zunächst pyttsx3 als Notlösung eingebaut.
+    Später habe ich dann komplett auf Qwen3-TTS (Englisch) und Edge TTS
+    (Arabisch) gewechselt, was qualitativ deutlich besser ist.
+
+Problem 2: Der NVIDIA-Treiber war zu alt – CUDA funktionierte nicht
+    Beim ersten Start kam diese Fehlermeldung:
+        RuntimeError: The NVIDIA driver on your system is too old (version 12040)
+    Der Treiber auf dem System war schlicht zu veraltet für die PyTorch-Version.
+    Ich habe daraufhin in ImageGenerator.py einen automatischen Fallback
+    eingebaut: Wenn CUDA nicht funktioniert, lädt das System das Modell
+    einfach auf der CPU und macht ohne Unterbrechung weiter – nur langsamer.
+
+Problem 3: LTX-Video hing beim Laden – unendlich lange
+    Das erste Mal als ich LTX-Video ausgeführt habe, ist die Pipeline beim
+    Laden des Modells einfach hängengeblieben und nie fertig geworden.
+    Als Schnelllösung habe ich damals die Videogenerierung durch einfaches
+    Frame-Wiederholen ersetzt (statisches Bild als Video). Später habe ich
+    das richtig gelöst: Ich wechselte auf ein neueres Modell (LTX-2.3) und
+    aktivierte CPU-Offloading, damit das Modell nicht auf einmal in den
+    GPU-Speicher geladen werden muss.
+
+Problem 4: Fehlende Python-Pakete beim ersten Durchlauf
+    Nach dem Start kamen nacheinander diese Fehler:
+        ImportError: SentencePieceExtractor requires the SentencePiece library
+        ModuleNotFoundError: No module named 'tiktoken'
+        ImportError: SentencePieceExtractor requires the protobuf library
+    Das waren fehlende Abhängigkeiten des LTX-Tokenizers, die nicht in
+    requirements.txt standen. Ich habe sie nachinstalliert und requirements.txt
+    entsprechend ergänzt.
+
+Problem 5: Die generierten Bilder und Videos sahen schlecht aus
+    Ich hatte zunächst num_inference_steps=4 und guidance_scale=1.0
+    gesetzt, weil das schnell war. Die Ergebnisse waren aber viel zu unscharf
+    und undetailliert. Ich habe dann Qualitätsstufen (balanced / high)
+    eingeführt und die Standardwerte auf 20 Schritte mit Guidance 4.0 erhöht.
+    Außerdem habe ich den Bildprompt so angepasst, dass das Modell einen
+    Cartoon-Stil mit thematisch passendem Hintergrund erzeugt.
+
+Problem 6: Das System nutzte immer nur eine GPU, obwohl mehrere vorhanden waren
+    Alle Generatoren hatten "cuda:0" hart einprogrammiert, egal wie viele GPUs
+    verfügbar waren. Ich habe das durch eine zentrale Hilfsfunktion gelöst,
+    die die GPU-Nummer aus der Umgebungsvariable GENERATION_CUDA_DEVICE liest.
+    So kann man beim Start einfach steuern, welche GPU genutzt werden soll,
+    und das System respektiert auch CUDA_VISIBLE_DEVICES.
+
+
+--------------------------------------------------------------------------------
+SYSTEMVORAUSSETZUNGEN
+--------------------------------------------------------------------------------
+
+    - Python 3.12
+    - NVIDIA GPU mit mind. 12–16 GB VRAM (empfohlen: 4× A100)
+    - CUDA-kompatibler Treiber
+    - Internetverbindung (für API-Calls und Modell-Downloads)
+    - Ca. 60+ GB freier Speicherplatz (Modelle + generierte Dateien)
+    - API-Schlüssel: OpenAI API Key + Hugging Face Token
+
+
+--------------------------------------------------------------------------------
+AUSGABE-STRUKTUR
+--------------------------------------------------------------------------------
+
+    prompts/               → Generierte Vokabeldaten (JSON)
+    audiogen/audios/       → Alle Sprachspuren (WAV)
+    videogen/images/       → Generierte Cartoon-Bilder (PNG)
+    videogen/videos/       → Animierte Clips pro Vokabel (MP4)
+    musicgen/music/        → Musikstücke (WAV)
+    moviegen/layouts/      → Folienlayouts (PNG)
+    moviegen/videos/       → Fertiges Endvideo (MP4)  ← HIER IST DAS ERGEBNIS
+
+
+================================================================================

@@ -1,0 +1,38 @@
+# Core Dependencies
+python-dotenv
+openai
+
+# GPU/ML Stack
+torch
+transformers
+git+https://github.com/huggingface/diffusers.git
+huggingface-hub
+
+# Text-to-Speech & Audio
+qwen-tts
+soundfile
+scipy
+pydub
+
+# Image & Video Processing
+Pillow
+moviepy
+numpy
+
+# Tokenization & NLP
+sentencepiece
+tiktoken
+protobuf
+
+# Arabic text rendering (reshaping + bidi for correct RTL display in PIL)
+arabic-reshaper>=3.0.0
+python-bidi>=0.4.2
+
+# Arabic TTS (Qwen3-TTS does not support Arabic; use Microsoft Edge TTS)
+edge-tts>=6.1.9
+
+# Utilities
+typing-extensions
+
+# Web dashboard
+django

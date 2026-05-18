@@ -1,0 +1,69 @@
+{% extends "dashboard/base.html" %}
+
+{% block title %}Jobs — Arab Kids Video{% endblock %}
+
+{% block body %}
+  <header class="topbar">
+    <div class="brand">Arab Kids <span>Video</span></div>
+    <span class="muted">Generate vocabulary videos · track runs live</span>
+  </header>
+
+  <div class="card">
+    <h2>Start new job</h2>
+    <form method="post">
+      {% csrf_token %}
+      {{ form.non_field_errors }}
+      <label for="{{ form.topics.id_for_label }}">{{ form.topics.label }}</label>
+      {{ form.topics }}
+      {% if form.topics.errors %}
+        <ul class="errorlist">{{ form.topics.errors }}</ul>
+      {% endif %}
+      <p class="muted" style="margin-top: 0.5rem;">{{ form.topics.help_text }}</p>
+      <p style="margin-top: 1.25rem;">
+        <button type="submit" class="btn">Run generation</button>
+      </p>
+    </form>
+  </div>
+
+  <div class="card">
+    <h2>Recent jobs</h2>
+    {% if jobs %}
+      <div style="overflow-x: auto;">
+        <table>
+          <thead>
+            <tr>
+              <th>Job</th>
+              <th>Status</th>
+              <th>Topics</th>
+              <th>Created</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for job in jobs %}
+              <tr>
+                <td>
+                  <a href="{% url 'dashboard:job_detail' job.job_id %}"><code style="color: var(--accent);">{{ job.job_id }}</code></a>
+                </td>
+                <td>
+                  {% if job.status == "running" %}
+                    <span class="badge badge-running">Running</span>
+                  {% elif job.status == "success" %}
+                    <span class="badge badge-success">Success</span>
+                  {% elif job.status == "failed" %}
+                    <span class="badge badge-failed">Failed</span>
+                  {% else %}
+                    <span class="badge badge-unknown">{{ job.status }}</span>
+                  {% endif %}
+                </td>
+                <td>{{ job.topics|join:", " }}</td>
+                <td class="muted">{{ job.created_at }}</td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    {% else %}
+      <p class="muted">No jobs yet. Submit a topic above to start.</p>
+    {% endif %}
+  </div>
+{% endblock %}
